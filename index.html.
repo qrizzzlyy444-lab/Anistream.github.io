@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnimeWorld - Смотреть аниме онлайн</title>
+    <style>
+        /* Общие стили и переменные */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0b0c1a;
+            color: #ffffff;
+        }
+
+        /* Шапка */
+        .header {
+            background: linear-gradient(135deg, #1a1f35, #0f1120);
+            padding: 1.5rem 2rem;
+            border-bottom: 2px solid #ff4d6d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, #ff4d6d, #ffb347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-box input {
+            padding: 0.7rem 1rem;
+            border: none;
+            border-radius: 25px;
+            background-color: #2a2f4b;
+            color: white;
+            width: 250px;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: #8a8fb0;
+        }
+
+        .search-box button {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 25px;
+            background: #ff4d6d;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .search-box button:hover {
+            background: #ff3344;
+            transform: scale(1.05);
+        }
+
+        /* Категории (жанры) */
+        .genres {
+            padding: 2rem 2rem 0.5rem 2rem;
+        }
+
+        .genre-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .genre-tag {
+            padding: 0.6rem 1.2rem;
+            background-color: #252a41;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .genre-tag:hover, .genre-tag.active {
+            background-color: #ff4d6d;
+            border-color: #ffb347;
+            transform: translateY(-2px);
+        }
+
+        /* Сетка карточек */
+        .anime-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .anime-card {
+            background: #1e233b;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid #333a5c;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+        }
+
+        .anime-card:hover {
+            transform: translateY(-10px);
+            border-color: #ff4d6d;
+            box-shadow: 0 20px 25px -5px rgba(255, 77, 109, 0.3);
+        }
+
+        .anime-card img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            border-bottom: 3px solid #ff4d6d;
+        }
+
+        .anime-info {
+            padding: 1rem;
+        }
+
+        .anime-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .anime-info .genre {
+            color: #ffb347;
+            font-size: 0.85rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .anime-info .year {
+            color: #8a8fb0;
+            font-size: 0.8rem;
+        }
+
+        /* Модальное окно (плеер) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #1a1f35;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #ff4d6d;
+            animation: modalOpen 0.4s;
+        }
+
+        @keyframes modalOpen {
+            from {opacity: 0; transform: scale(0.8);}
+            to {opacity: 1; transform: scale(1);}
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #333a5c;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: #1a1f35;
+            z-index: 10;
+        }
+
+        .close-modal {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #ff4d6d;
+            transition: color 0.2s;
+        }
+
+        .close-modal:hover {
+            color: white;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .player-placeholder {
+            background-color: #0b0c1a;
+            border-radius: 15px;
+            aspect-ratio: 16/9;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border: 2px dashed #ff4d6d;
+        }
+
+        .player-placeholder span {
+            font-size: 5rem;
+        }
+
+        .play-btn {
+            padding: 1rem 2.5rem;
+            background: #ff4d6d;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .play-btn:hover {
+            background: #ff3344;
+            transform: scale(1.05);
+        }
+
+        .anime-details {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .anime-details img {
+            width: 100%;
+            border-radius: 10px;
+            border: 2px solid #ff4d6d;
+        }
+
+        .details-text p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+            color: #c0c5e0;
+        }
+
+        /* Подвал */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            background-color: #0f1120;
+            border-top: 1px solid #252a41;
+            color: #8a8fb0;
+        }
+
+        /* Адаптация */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-box input {
+                width: 100%;
+            }
+            .anime-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+            .anime-card img {
+                height: 200px;
+            }
+            .anime-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка сайта -->
+    <header class="header">
+        <div class="logo">
+            <h1>✨AnimeWorld</h1>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Поиск аниме...">
+            <button id="searchBtn">Найти</button>
+        </div>
+    </header>
+
+    <!-- Жанры -->
+    <section class="genres">
+        <h2>Жанры</h2>
+        <div class="genre-tags" id="genreTags">
+            <span class="genre-tag active" data-genre="all">Все</span>
+            <!-- Остальные жанры будут добавлены через JS, либо пропишем вручную -->
+        </div>
+    </section>
+
+    <!-- Сетка аниме -->
+    <section class="anime-grid" id="animeGrid">
+        <!-- Карточки будут сгенерированы скриптом -->
+    </section>
+
+    <!-- Модальное окно (Плеер) -->
+    <div class="modal" id="animeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Название аниме</h2>
+                <span class="close-modal" id="closeModal">&times;</span>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Контент будет заполняться через JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Подвал -->
+    <footer class="footer">
+        <p>© 2025 AnimeWorld. Все права защищены. Данный сайт создан в демонстрационных целях.</p>
+    </footer>
+
+    <script>
+        // База данных аниме (в реальности ты бы брал это с сервера)
+        const animeList = [
+            { id: 1, title: 'Клинок, рассекающий демонов', genre: 'Экшен', year: 2019, image: 'https://via.placeholder.com/300x400/ff4d6d/ffffff?text=Kimetsu', description: 'Танджиро пытается найти лекарство для сестры, которая стала демоном.' },
+            { id: 2, title: 'Атака Титанов', genre: 'Экшен', year: 2013, image: 'https://via.placeholder.com/300x400/ffb347/000000?text=Shingeki', description: 'Человечество сражается с гигантскими титанами.' },
+            { id: 3, title: 'Твоё имя', genre: 'Романтика', year: 2016, image: 'https://via.placeholder.com/300x400/4d6dff/ffffff?text=Your+Name', description: 'Парень и девушка из разных городов загадочным образом меняются телами.' },
+            { id: 4, title: 'Ванпанчмен', genre: 'Комедия', year: 2015, image: 'https://via.placeholder.com/300x400/f0f0f0/000000?text=OPM', description: 'Могучий герой побеждает всех с одного удара и страдает от скуки.' },
+            { id: 5, title: 'Тетрадь смерти', genre: 'Триллер', year: 2006, image: 'https://via.placeholder.com/300x400/000000/ffffff?text=Death+Note', description: 'Гений получает способность убивать людей, записывая их имена в тетрадь.' },
+            { id: 6, title: 'Наруто', genre: 'Экшен', year: 2002, image: 'https://via.placeholder.com/300x400/f47a1f/ffffff?text=Naruto', description: 'Молодой ниндзя мечтает стать главой своей деревни.' },
+            { id: 7, title: 'Ходячий замок', genre: 'Фэнтези', year: 2004, image: 'https://via.placeholder.com/300x400/9b59b6/ffffff?text=Howl', description: 'Девушка, превращенная в старуху, ищет способ снять проклятие.' },
+            { id: 8, title: 'Шёпот сердца', genre: 'Романтика', year: 1995, image: 'https://via.placeholder.com/300x400/3498db/ffffff?text=Whisper', description: 'История о первой любви и мечтах школьников.' },
+        ];
+
+        // Список уникальных жанров
+        const genres = ['Все', ...new Set(animeList.map(anime => anime.genre))];
+
+        // Текущий выбранный жанр
+        let currentGenre = 'Все';
+        // Текущий поисковый запрос
+        let currentSearch = '';
+
+        // Элементы DOM
+        const animeGrid = document.getElementById('animeGrid');
+        const genreTags = document.getElementById('genreTags');
+        const modal = document.getElementById('animeModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const closeModal = document.getElementById('closeModal');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+
+        // Функция отрисовки жанров
+        function renderGenres() {
+            genreTags.innerHTML = genres.map(genre => 
+                `<span class="genre-tag ${genre === currentGenre ? 'active' : ''}" data-genre="${genre}">${genre}</span>`
+            ).join('');
+        }
+
+        // Функция фильтрации аниме
+        function getFilteredAnime() {
+            return animeList.filter(anime => {
+                // Фильтр по жанру
+                const genreMatch = currentGenre === 'Все' || anime.genre === currentGenre;
+                // Фильтр по поиску (без учета регистра)
+                const searchMatch = anime.title.toLowerCase().includes(currentSearch.toLowerCase()) ||
+                                   anime.genre.toLowerCase().includes(currentSearch.toLowerCase());
+                return genreMatch && searchMatch;
+            });
+        }
+
+        // Функция отрисовки карточек
+        function renderAnime() {
+            const filtered = getFilteredAnime();
+            if (filtered.length === 0) {
+                animeGrid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:3rem;">😔 Ничего не найдено</div>';
+                return;
+            }
+
+            animeGrid.innerHTML = filtered.map(anime => `
+                <div class="anime-card" data-id="${anime.id}">
+                    <img src="${anime.image}" alt="${anime.title}">
+                    <div class="anime-info">
+                        <h3>${anime.title}</h3>
+                        <div class="genre">${anime.genre}</div>
+                        <div class="year">${anime.year}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Добавляем слушатели на карточки
+            document.querySelectorAll('.anime-card').forEach(card => {
+                card.addEventListener('click', () => openModal(parseInt(card.dataset.id)));
+            });
+        }
+
+        // Функция открытия модалки (плеера)
+        function openModal(id) {
+            const anime = animeList.find(a => a.id === id);
+            if (!anime) return;
+
+            modalTitle.textContent = anime.title;
+            modalBody.innerHTML = `
+                <div class="player-placeholder">
+                    <span>🎬</span>
+                    <button class="play-btn" id="fakePlayBtn">Смотреть (Демо)</button>
+                    <p style="color:#8a8fb0;">*Реального видео нет, это демо-версия</p>
+                </div>
+                <div class="anime-details">
+                    <img src="${anime.image}" alt="${anime.title}">
+                    <div class="details-text">
+                        <h3>${anime.title} (${anime.year})</h3>
+                        <p><strong>Жанр:</strong> ${anime.genre}</p>
+                        <p>${anime.description}</p>
+                        <p><strong>Серий:</strong> 12+</p>
+                        <p><strong>Статус:</strong> Вышел</p>
+                    </div>
+                </div>
+            `;
+            modal.style.display = 'flex';
+
+            // Обработчик на демо-кнопку
+            const fakeBtn = document.getElementById('fakePlayBtn');
+            if (fakeBtn) {
+                fakeBtn.addEventListener('click', () => {
+                    alert('Это демо-версия сайта. В реальном проекте здесь был бы плеер с видео.');
+                });
+            }
+        }
+
+        // Закрытие модалки
+        closeModal.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // Закрытие по клику вне контента
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Обработка кликов по жанрам
+        genreTags.addEventListener('click', (e) => {
+            if (e.target.classList.contains('genre-tag')) {
+                document.querySelectorAll('.genre-tag').forEach(tag => tag.classList.remove('active'));
+                e.target.classList.add('active');
+                currentGenre = e.target.dataset.genre;
+                renderAnime();
+            }
+        });
+
+        // Обработка поиска
+        function performSearch() {
+            currentSearch = searchInput.value;
+            renderAnime();
+        }
+
+        searchBtn.addEventListener('click', performSearch);
+        searchInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        // Инициализация
+        renderGenres();
+        renderAnime();
+    </script>
+</body>
+</html>
